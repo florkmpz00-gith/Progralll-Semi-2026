@@ -1,0 +1,68 @@
+{% extends 'inventario/base.html' %}
+{% block titulo %}Inicio - CampesinoStock{% endblock %}
+{% block encabezado %}Inicio{% endblock %}
+
+{% block extra_css %}
+<style>
+.saludo small{color:var(--suave)}
+.saludo h2{font-size:40px; margin:0}
+.aviso{background:#fff3cd; border:1px solid #f2d27a; border-radius:10px; padding:8px 14px; font-size:13px}
+.acceso{background:var(--panel); border:1px solid var(--borde); border-radius:14px; padding:22px 10px; text-align:center; color:var(--texto); text-decoration:none; display:block; font-size:13px; transition:.15s}
+.acceso i{font-size:24px; color:var(--vino); display:block; margin-bottom:8px}
+.acceso:hover{box-shadow:0 4px 14px rgba(90,16,22,.12); transform:translateY(-2px); color:var(--texto)}
+.dato small{color:var(--suave); display:block; font-size:12px}
+.dato .num{font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:34px; line-height:1.1}
+.fila-act{display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--borde); font-size:14px}
+.fila-act:last-child{border-bottom:0}
+.vacio{color:var(--suave); font-size:14px; text-align:center; padding:22px 0}
+.vacio i{font-size:26px; display:block; margin-bottom:6px; opacity:.6}
+</style>
+{% endblock %}
+
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+  <div class="saludo">
+    <small>Bienvenido(a) de vuelta</small>
+    <h2>Hola, {{ nombre }} 👋</h2>
+  </div>
+  {% if alertas %}
+  <div class="aviso"><i class="bi bi-exclamation-triangle"></i> {{ alertas }} producto{{ alertas|pluralize }} bajo el mínimo de stock <a href="{% url 'alertas' %}" style="color:#b45309; font-weight:700; text-decoration:none">Ver alertas →</a></div>
+  {% endif %}
+</div>
+
+<div class="etiqueta">Accesos rápidos</div>
+<div class="row g-3">
+  <div class="col-6 col-lg-3"><a href="{% url 'escanear' %}" class="acceso"><i class="bi bi-qr-code-scan"></i>Escanear código</a></div>
+  <div class="col-6 col-lg-3"><a href="{% url 'reconocer' %}" class="acceso"><i class="bi bi-camera"></i>Reconocer por foto</a></div>
+  <div class="col-6 col-lg-3"><a href="{% url 'productos' %}" class="acceso"><i class="bi bi-journal-text"></i>Ver productos</a></div>
+  <div class="col-6 col-lg-3"><a href="{% url 'merma_nueva' %}" class="acceso"><i class="bi bi-trash3"></i>Registrar merma</a></div>
+  <div class="col-6 col-lg-3"><a href="{% url 'venta_nueva' %}" class="acceso"><i class="bi bi-receipt"></i>Nueva venta</a></div>
+  <div class="col-6 col-lg-3"><a href="{% url 'ventas' %}" class="acceso"><i class="bi bi-bar-chart"></i>Historial ventas</a></div>
+  <div class="col-6 col-lg-3"><a href="{% url 'asistente' %}" class="acceso"><i class="bi bi-chat-left-text"></i>Asistente IA</a></div>
+  {% if es_gestor %}
+  <div class="col-6 col-lg-3"><a href="{% url 'orden_nueva' %}" class="acceso"><i class="bi bi-box-seam"></i>Orden de compra</a></div>
+  {% endif %}
+</div>
+
+<div class="row g-4 mt-1">
+  <div class="col-lg-6">
+    <div class="etiqueta">Actividad reciente</div>
+    <div class="caja">
+      {% for v in actividad %}
+        <div class="fila-act"><span><i class="bi bi-receipt text-success"></i> Venta #{{ v.id_venta }}</span><span class="text-muted">{{ v.fecha_venta|date:"d/m H:i" }}</span></div>
+      {% empty %}
+        <div class="vacio"><i class="bi bi-inbox"></i>Aún no hay actividad registrada.</div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="etiqueta">Resumen del día</div>
+    <div class="row g-3">
+      <div class="col-6"><div class="caja dato"><small>Ventas hoy</small><span class="num" style="color:var(--vino)">${{ total_hoy|floatformat:2 }}</span><small>{{ ventas_hoy }} transaccion{{ ventas_hoy|pluralize:"es" }}</small></div></div>
+      <div class="col-6"><div class="caja dato"><small>Alertas activas</small><span class="num" style="color:#b45309">{{ alertas }}</span><small>productos bajo mínimo</small></div></div>
+      <div class="col-6"><div class="caja dato"><small>Productos registrados</small><span class="num" style="color:#1e40af">{{ total_productos }}</span><small>en el inventario</small></div></div>
+      <div class="col-6"><div class="caja dato"><small>Órdenes pendientes</small><span class="num" style="color:#166534">{{ total_ordenes }}</span><small>por recibir</small></div></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

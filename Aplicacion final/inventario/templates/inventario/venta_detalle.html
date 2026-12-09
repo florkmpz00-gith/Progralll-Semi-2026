@@ -1,0 +1,116 @@
+{% extends 'inventario/base.html' %}
+{% block titulo %}Venta #{{ venta.id_venta }} - CampesinoStock{% endblock %}
+{% block encabezado %}Venta #{{ venta.id_venta }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.comprobante{max-width:640px; margin:0 auto}
+.comprobante .cab{text-align:center; border-bottom:1px dashed var(--borde); padding-bottom:12px; margin-bottom:12px}
+.comprobante .cab h3{margin:0; font-size:26px}
+.dato-v{display:flex; justify-content:space-between; gap:16px; padding:5px 0; font-size:14px}
+.dato-v span:first-child{color:var(--suave)}
+.dato-v span:last-child{text-align:right; font-weight:500}
+.total-final{display:flex; justify-content:space-between; align-items:baseline; border-top:2px solid var(--borde); margin-top:8px; padding-top:10px}
+.total-final b{font-family:'Barlow Condensed',sans-serif; font-size:40px; color:var(--vino); line-height:1}
+.total-final b.tachado{text-decoration:line-through; opacity:.5}
+.anulada-aviso{background:#fdecea; border:1px solid #f3b8b3; color:#8a1c14; border-radius:12px; padding:10px 14px; margin-bottom:12px; font-size:14px}
+.anulada-aviso b{display:block; font-size:17px; letter-spacing:.5px}
+.anular-box summary{cursor:pointer; color:#b42318; font-weight:700}
+.campo-secreto{-webkit-text-security:disc}
+
+@media print{
+  .menu, .barra, .nav-inferior, .hoja-mas, .pie, .no-imprimir, .alert{display:none !important}
+  body{background:#fff}
+  .contenido{padding:0 !important}
+  .comprobante .caja{border:0; box-shadow:none}
+  .anulada-aviso{-webkit-print-color-adjust:exact; print-color-adjust:exact}
+}
+</style>
+{% endblock %}
+
+{% block contenido %}
+<div class="comprobante">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 no-imprimir">
+    <a href="{% url 'ventas' %}" class="small text-decoration-none" style="color:var(--vino)">&lt; Volver a ventas</a>
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-outline-secondary btn-sm" style="border-radius:20px" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir</button>
+      <a href="{% url 'venta_nueva' %}" class="btn btn-vino btn-sm"><i class="bi bi-plus-lg"></i> Nueva venta</a>
+    </div>
+  </div>
+
+  <div class="caja">
+    <div class="cab">
+      <h3>Agroferretería El Campesino</h3>
+      <small class="text-muted">Comprobante de venta #{{ venta.id_venta }}</small>
+    </div>
+
+    {% if venta.anulada %}
+    <div class="anulada-aviso">
+      <b>VENTA ANULADA</b>
+      Anulada el {{ venta.fecha_anulacion|date:"d/m/Y H:i" }}{% if venta.id_empleado_anula %} por {{ venta.id_empleado_anula.nombre }}{% endif %}.<br>
+      Motivo: {{ venta.motivo_anulacion|default:"—" }}
+    </div>
+    {% endif %}
+
+    <div class="dato-v"><span>Fecha</span><span>{{ venta.fecha_venta|date:"d/m/Y H:i" }}</span></div>
+    <div class="dato-v"><span>Atendió</span><span>{% if venta.id_empleado %}{{ venta.id_empleado.nombre }} {{ venta.id_empleado.apellido }}{% else %}—{% endif %}</span></div>
+    <div class="dato-v"><span>Método de pago</span><span>{% if venta.id_metodo_pago %}{{ venta.id_metodo_pago.nombre_metodo }}{% else %}—{% endif %}</span></div>
+    {% if es_admin %}
+    <div class="dato-v"><span>Cliente</span><span>{% if venta.id_cliente %}{{ venta.id_cliente.nombre }}{% else %}Consumidor final{% endif %}</span></div>
+    {% endif %}
+
+    <div class="mt-3" style="overflow-x:auto">
+      <table class="table tabla tabla-cards">
+        <thead>
+          <tr><th>Producto</th><th class="text-end">Cant.</th><th class="text-end">Precio</th><th class="text-end">Subtotal</th></tr>
+        </thead>
+        <tbody>
+          {% for l in lineas %}
+          <tr>
+            <td class="fw-semibold celda-titulo">{{ l.producto }}</td>
+            <td class="text-end" data-label="Cantidad">{{ l.cantidad }}</td>
+            <td class="text-end" data-label="Precio">${{ l.precio|floatformat:2 }}</td>
+            <td class="text-end" data-label="Subtotal">${{ l.subtotal|floatformat:2 }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="total-final"><span>Total</span><b class="{% if venta.anulada %}tachado{% endif %}">${{ total|floatformat:2 }}</b></div>
+  </div>
+
+  {% if not venta.anulada %}
+  <details class="caja mt-3 no-imprimir anular-box">
+    <summary><i class="bi bi-x-octagon"></i> Anular esta venta</summary>
+    <form method="post" action="{% url 'venta_anular' venta.id_venta %}" class="mt-3"
+          onsubmit="return confirm('¿Anular la venta #{{ venta.id_venta }}? Las cantidades volverán al stock. Esta acción no se puede deshacer.')">
+      {% csrf_token %}
+      <p class="small text-muted mb-2">La venta no se borra: queda marcada como anulada y las cantidades vuelven al stock de cada producto.</p>
+      <label class="small fw-bold" for="motivo">Motivo de la anulación</label>
+      <input type="text" name="motivo" id="motivo" class="form-control mb-3" maxlength="200" minlength="3" required
+             placeholder="Ej: error en la cantidad, el cliente devolvió el producto" autocomplete="off"
+             data-lpignore="true" data-1p-ignore data-bwignore="true">
+      <label class="small fw-bold" for="codigo">Código de autorización</label>
+      <input type="text" name="codigo" id="codigo" class="form-control campo-secreto" required
+             autocomplete="off" autocapitalize="off" spellcheck="false"
+             data-lpignore="true" data-1p-ignore data-bwignore="true">
+      <div class="form-text mb-3">Pídeselo al Administrador. Sin el código no se puede anular.</div>
+      <button class="btn btn-danger" style="border-radius:30px">Confirmar anulación</button>
+    </form>
+  </details>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var campo = document.getElementById('codigo');
+  if (campo && !(window.CSS && CSS.supports && CSS.supports('-webkit-text-security', 'disc'))) {
+    campo.type = 'password';
+    campo.setAttribute('autocomplete', 'new-password');
+  }
+})();
+</script>
+{% endblock %}

@@ -1,2 +1,2 @@
-# Progralll-Semi-2026
-Clases y códigos de la catedra de programación lll con Python
+# PrograIII-Semi-2026
+Clases y codigos de la catedra de Programacion III con Python 
